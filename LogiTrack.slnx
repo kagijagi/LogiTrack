@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="LogiTrack.API/LogiTrack.API.csproj" />
+  <Project Path="LogiTrack.Core/LogiTrack.Core.csproj" />
+  <Project Path="LogiTrack.DataAccess/LogiTrack.DataAccess.csproj" />
+</Solution>

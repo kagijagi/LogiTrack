@@ -16,6 +16,12 @@ public class OrderRepository(LogiTrackDbContext db) : IOrderRepository
         return entities.ConvertAll(ToModel);
     }
 
+    public Task<List<OrderSummary>> GetSummariesAsync(CancellationToken cancellationToken = default) =>
+        db.Orders.AsNoTracking()
+            .OrderBy(order => order.OrderId)
+            .Select(order => new OrderSummary(order.OrderId, order.CustomerName, order.DatePlaced))
+            .ToListAsync(cancellationToken);
+
     public async Task<Order?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
         var entity = await OrdersWithItems.SingleOrDefaultAsync(order => order.OrderId == id, cancellationToken);
@@ -74,7 +80,13 @@ public class OrderRepository(LogiTrackDbContext db) : IOrderRepository
             .Where(item => itemIds.Contains(item.ItemId) && (item.OrderId == null || item.OrderId == orderId))
             .ExecuteUpdateAsync(set => set.SetProperty(item => item.OrderId, orderId), cancellationToken);
         if (assigned != itemIds.Length)
-            throw new InvalidOperationException("An inventory item does not exist or belongs to another order.");
+        {
+            var existing = await db.InventoryItems.CountAsync(item => itemIds.Contains(item.ItemId), cancellationToken);
+            if (existing != itemIds.Length)
+                throw new KeyNotFoundException("An inventory item does not exist.");
+
+            throw new InventoryItemAssignmentException();
+        }
     }
 
     private static int[] GetItemIds(Order order)

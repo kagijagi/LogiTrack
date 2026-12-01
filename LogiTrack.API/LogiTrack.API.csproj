@@ -5,6 +5,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../LogiTrack.Application/LogiTrack.Application.csproj" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="10.3.1" />
     <ProjectReference Include="../LogiTrack.DataAccess/LogiTrack.DataAccess.csproj" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.14" PrivateAssets="all" />
   </ItemGroup>

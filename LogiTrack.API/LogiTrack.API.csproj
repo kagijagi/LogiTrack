@@ -5,6 +5,10 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../LogiTrack.Infrastructure/LogiTrack.Infrastructure.csproj" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.14" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.14" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.14" />
     <ProjectReference Include="../LogiTrack.Application/LogiTrack.Application.csproj" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="10.3.1" />
     <ProjectReference Include="../LogiTrack.DataAccess/LogiTrack.DataAccess.csproj" />

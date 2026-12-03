@@ -1,15 +1,20 @@
 using LogiTrack.API.Contracts;
 using LogiTrack.Core.Abstractions;
 using LogiTrack.Core.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LogiTrack.API.Controllers;
 
 [ApiController]
+[Authorize(Roles = UserRoles.ManagerOrAdmin)]
+[ProducesResponseType(StatusCodes.Status401Unauthorized)]
+[ProducesResponseType(StatusCodes.Status403Forbidden)]
 [Route("api/orders")]
 public class OrderController(IOrdersService orders) : ControllerBase
 {
     [HttpGet]
+    [ProducesResponseType<List<OrderSummary>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<List<OrderSummary>>> GetAll(CancellationToken cancellationToken) =>
         await orders.GetSummariesAsync(cancellationToken);
 

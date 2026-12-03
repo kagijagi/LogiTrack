@@ -1,8 +1,10 @@
+using LogiTrack.API.Caching;
 using LogiTrack.API.Contracts;
 using LogiTrack.Core.Abstractions;
 using LogiTrack.Core.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace LogiTrack.API.Controllers;
 
@@ -11,12 +13,22 @@ namespace LogiTrack.API.Controllers;
 [ProducesResponseType(StatusCodes.Status401Unauthorized)]
 [ProducesResponseType(StatusCodes.Status403Forbidden)]
 [Route("api/orders")]
-public class OrderController(IOrdersService orders) : ControllerBase
+public class OrderController(
+    IOrdersService orders, 
+    IMemoryCache cache, 
+    ReadCacheKeys keys) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType<List<OrderSummary>>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<List<OrderSummary>>> GetAll(CancellationToken cancellationToken) =>
-        await orders.GetSummariesAsync(cancellationToken);
+    public async Task<ActionResult<List<OrderSummary>>> GetAll(CancellationToken cancellationToken)
+    {
+        var key = keys.OrderSummaries;
+        if (cache.TryGetValue(key, out List<OrderSummary>? cached) && cached is not null)
+            return cached;
+
+        var summaries = await orders.GetSummariesAsync(cancellationToken);
+        return cache.Set(key, summaries, ReadCacheKeys.Lifetime);
+    }
 
     [HttpPost]
     [ProducesResponseType<OrderSummary>(StatusCodes.Status201Created)]
@@ -35,6 +47,7 @@ public class OrderController(IOrdersService orders) : ControllerBase
         try
         {
             var id = await orders.CreateAsync(order, cancellationToken);
+            keys.InvalidateOrderSummaries();
             return CreatedAtAction(nameof(GetById), new { id }, new OrderSummary(id, order.CustomerName, order.DatePlaced));
         }
         catch (KeyNotFoundException ex)
@@ -52,12 +65,17 @@ public class OrderController(IOrdersService orders) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<OrderDetailResponse>> GetById(int id, CancellationToken cancellationToken)
     {
+        var key = keys.OrderDetails(id);
+        if (cache.TryGetValue(key, out OrderDetailResponse? cached) && cached is not null)
+            return cached;
+
         var order = await orders.GetByIdAsync(id, cancellationToken);
         if (order is null)
             return NotFound();
 
-        return new OrderDetailResponse(order.OrderId, order.CustomerName, order.DatePlaced,
+        var detail = new OrderDetailResponse(order.OrderId, order.CustomerName, order.DatePlaced,
             order.Items.ConvertAll(InventoryItemResponse.FromModel));
+        return cache.Set(key, detail, ReadCacheKeys.Lifetime);
     }
 
     [HttpDelete("{id:int}")]
@@ -66,6 +84,11 @@ public class OrderController(IOrdersService orders) : ControllerBase
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
         var deleted = await orders.DeleteAsync(id, cancellationToken);
-        return deleted ? NoContent() : NotFound();
+        if (!deleted)
+            return NotFound();
+
+        keys.InvalidateOrderSummaries();
+        keys.InvalidateOrderDetails();
+        return NoContent();
     }
 }

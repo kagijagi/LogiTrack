@@ -1,8 +1,10 @@
+using LogiTrack.API.Caching;
 using LogiTrack.API.Contracts;
 using LogiTrack.Core.Abstractions;
 using LogiTrack.Core.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace LogiTrack.API.Controllers;
 
@@ -10,14 +12,21 @@ namespace LogiTrack.API.Controllers;
 [Authorize]
 [ProducesResponseType(StatusCodes.Status401Unauthorized)]
 [Route("api/inventory")]
-public class InventoryController(IInventoryService inventory) : ControllerBase
+public class InventoryController(
+    IInventoryService inventory, 
+    IMemoryCache cache, 
+    ReadCacheKeys keys) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType<List<InventoryItemResponse>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<List<InventoryItemResponse>>> GetAll(CancellationToken cancellationToken)
     {
+        var key = keys.Inventory;
+        if (cache.TryGetValue(key, out List<InventoryItemResponse>? cached) && cached is not null)
+            return cached;
+
         var items = await inventory.GetAllAsync(cancellationToken);
-        return items.ConvertAll(InventoryItemResponse.FromModel);
+        return cache.Set(key, items.ConvertAll(InventoryItemResponse.FromModel), ReadCacheKeys.Lifetime);
     }
 
     [HttpPost]
@@ -29,6 +38,7 @@ public class InventoryController(IInventoryService inventory) : ControllerBase
     {
         var item = new InventoryItem { Name = request.Name, Quantity = request.Quantity, Location = request.Location };
         item.ItemId = await inventory.CreateAsync(item, cancellationToken);
+        keys.InvalidateInventory();
         return StatusCode(StatusCodes.Status201Created, InventoryItemResponse.FromModel(item));
     }
 
@@ -40,6 +50,11 @@ public class InventoryController(IInventoryService inventory) : ControllerBase
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
         var deleted = await inventory.DeleteAsync(id, cancellationToken);
-        return deleted ? NoContent() : NotFound();
+        if (!deleted)
+            return NotFound();
+
+        keys.InvalidateInventory();
+        keys.InvalidateOrderDetails();
+        return NoContent();
     }
 }

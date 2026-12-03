@@ -14,7 +14,8 @@ public class CreateOrderRequest : IValidatableObject
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        if (ItemIds.Any(id => id <= 0) || ItemIds.Distinct().Count() != ItemIds.Count)
+        if (ItemIds.Any(id => id <= 0) || 
+            ItemIds.Distinct().Count() != ItemIds.Count)
             yield return new ValidationResult("Item IDs must be positive and unique.", [nameof(ItemIds)]);
     }
 }

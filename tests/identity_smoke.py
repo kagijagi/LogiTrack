@@ -106,7 +106,7 @@ def verify(port, database):
     print("PASS all seven business endpoints for anonymous, roleless, Manager and Admin; Swagger Bearer")
 
 
-def main():
+def run_with_api(check):
     with tempfile.TemporaryDirectory(prefix="logitrack-identity-") as folder:
         database = Path(folder) / "smoke.db"
         env = dict(os.environ, ASPNETCORE_ENVIRONMENT="Development", DOTNET_ENVIRONMENT="Development",
@@ -125,7 +125,7 @@ def main():
                 while app.poll() is None and time.monotonic() < deadline:
                     match = re.search(r"Now listening on: http://127\.0\.0\.1:(\d+)", log.read_text(errors="replace"))
                     if match:
-                        verify(int(match[1]), database)
+                        check(int(match[1]), database)
                         return
                     time.sleep(0.1)
                 raise RuntimeError("API failed to start: " + log.read_text(errors="replace"))
@@ -136,4 +136,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    run_with_api(verify)

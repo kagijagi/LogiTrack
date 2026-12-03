@@ -1,4 +1,5 @@
 using LogiTrack.API.Auth;
+using LogiTrack.API.Caching;
 using LogiTrack.Application.Services;
 using LogiTrack.Core.Abstractions;
 using LogiTrack.DataAccess;
@@ -21,7 +22,12 @@ builder.Services.AddScoped<IOrderRepository, OrderRepository>();
 builder.Services.AddScoped<IInventoryService, InventoryService>();
 builder.Services.AddScoped<IOrdersService, OrdersService>();
 
+// Add controllers to the application, which will handle incoming HTTP requests and return responses.
 builder.Services.AddControllers();
+
+// Register the ReadCacheKeys class as a singleton service in the dependency injection container, and add an in-memory cache to the application.
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<ReadCacheKeys>();
 
 builder.AddLogiTrackIdentity(); // same as "IdentityConfiguration.AddLogiTrackIdentity(builder);"
 

@@ -4,4 +4,7 @@
   <Project Path="LogiTrack.Core/LogiTrack.Core.csproj" />
   <Project Path="LogiTrack.DataAccess/LogiTrack.DataAccess.csproj" />
   <Project Path="LogiTrack.Infrastructure/LogiTrack.Infrastructure.csproj" />
+  <Folder Name="/tests/">
+    <Project Path="tests/LogiTrack.UnitTests/LogiTrack.UnitTests.csproj" />
+  </Folder>
 </Solution>

@@ -75,7 +75,7 @@ public class OrderController(
 
         var detail = new OrderDetailResponse(order.OrderId, order.CustomerName, order.DatePlaced,
             order.Items.ConvertAll(InventoryItemResponse.FromModel));
-        return cache.Set(key, detail, ReadCacheKeys.Lifetime);
+        return cache.Set(key, detail, ReadCacheKeys.OrderDetailsLifetime);
     }
 
     [HttpDelete("{id:int}")]

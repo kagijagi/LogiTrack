@@ -106,7 +106,7 @@ def verify(port, database):
     print("PASS all seven business endpoints for anonymous, roleless, Manager and Admin; Swagger Bearer")
 
 
-def run_with_api(check):
+def run_with_api(check, *after_restart):
     with tempfile.TemporaryDirectory(prefix="logitrack-identity-") as folder:
         database = Path(folder) / "smoke.db"
         env = dict(os.environ, ASPNETCORE_ENVIRONMENT="Development", DOTNET_ENVIRONMENT="Development",
@@ -115,24 +115,29 @@ def run_with_api(check):
         subprocess.run(["dotnet", "ef", "database", "update", "--configuration", "Release", "--no-build",
                         "--project", "../LogiTrack.DataAccess", "--startup-project", "."],
                        cwd=API, env=env, stdout=subprocess.DEVNULL, check=True)
-        log = Path(folder) / "api.log"
-        with log.open("w") as out, subprocess.Popen(
-            ["dotnet", "bin/Release/net10.0/LogiTrack.API.dll", "--urls", "http://127.0.0.1:0"],
-            cwd=API, env=env, stdout=out, stderr=subprocess.STDOUT
-        ) as app:
-            try:
-                deadline = time.monotonic() + 20
-                while app.poll() is None and time.monotonic() < deadline:
-                    match = re.search(r"Now listening on: http://127\.0\.0\.1:(\d+)", log.read_text(errors="replace"))
-                    if match:
-                        check(int(match[1]), database)
-                        return
-                    time.sleep(0.1)
-                raise RuntimeError("API failed to start: " + log.read_text(errors="replace"))
-            finally:
-                if app.poll() is None:
-                    app.terminate()
-                app.wait(timeout=10)
+        for scenario in (check, *after_restart):
+            run_process(scenario, database, env)
+
+
+def run_process(check, database, env):
+    log = database.with_name("api.log")
+    with log.open("w") as out, subprocess.Popen(
+        ["dotnet", "bin/Release/net10.0/LogiTrack.API.dll", "--urls", "http://127.0.0.1:0"],
+        cwd=API, env=env, stdout=out, stderr=subprocess.STDOUT
+    ) as app:
+        try:
+            deadline = time.monotonic() + 20
+            while app.poll() is None and time.monotonic() < deadline:
+                match = re.search(r"Now listening on: http://127\.0\.0\.1:(\d+)", log.read_text(errors="replace"))
+                if match:
+                    check(int(match[1]), database)
+                    return
+                time.sleep(0.1)
+            raise RuntimeError("API failed to start: " + log.read_text(errors="replace"))
+        finally:
+            if app.poll() is None:
+                app.terminate()
+            app.wait(timeout=10)
 
 
 if __name__ == "__main__":

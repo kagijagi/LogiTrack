@@ -3,6 +3,7 @@ namespace LogiTrack.API.Caching;
 public sealed class ReadCacheKeys
 {
     public static readonly TimeSpan Lifetime = TimeSpan.FromSeconds(30);
+    public static readonly TimeSpan OrderDetailsLifetime = TimeSpan.FromMinutes(5);
 
     private long inventoryVersion;
     private long orderSummariesVersion;

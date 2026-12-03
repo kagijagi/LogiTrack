@@ -109,7 +109,8 @@ def verify(port, database):
             time.sleep(delay)
             assert (get(INVENTORY)[0]["quantity"] == 37) == expired
             assert (get(ORDERS)[0]["customerName"] == "Updated") == expired
-            assert (get(detail)["items"][0]["quantity"] == 37) == expired
+            # The detail remains warm beyond the list TTL; xUnit checks its exact five-minute boundary.
+            assert get(detail)["items"][0]["quantity"] != 37
         call(client, "DELETE", detail, 204, token)
         assert get(ORDERS) == []
         call(client, "GET", detail, 404, token)
